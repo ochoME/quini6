@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quini 6 jugadas</title>
+<meta name="claude:search" content="Herramienta para el Quini 6 con el historial de sorteos desde 2010, estadísticas por número (frecuencia, atraso, pares, par/impar, sumas) y un generador de jugadas sugeridas con varias estrategias. Muestra bolillas de lotería sobre un fondo rojo, permite cargar resultados nuevos y comprobar una combinación contra el historial. También conocido como estadísticas de lotería o generador de números.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--red:light-dark(#d4172b,#9e1020);--bg:light-dark(#fbf7f2,#140c0e);--panel:light-dark(#ffffff,#21161a);--ink:light-dark(#1d1416,#f4ecee);--soft:light-dark(#6b5d60,#b9a8ac);--line:light-dark(#e8dfd9,#3a2a2f);--yel:#ffcc1a;--blue:light-dark(#1d4fd6,#7fa2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+h2{font-size:clamp(28px,4vw,40px);font-weight:800}
+h3{font-size:22px;font-weight:700}
+p{margin:0 0 .8em;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--red);color:#fff}
+.hero .soft{color:#ffe3e6}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+.pozo{font-family:"Barlow Condensed";font-weight:800;font-size:clamp(30px,5vw,44px);color:var(--yel)}
+.soft{color:var(--soft);font-size:15px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 12px;border-radius:999px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+button{border:0;padding:0 16px;font-weight:600;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+.hero button.on{background:#fff;color:var(--red)}
+.hero button.go{background:var(--yel);color:#2a1a00;border-color:var(--yel)}
+select,input{padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.plays{display:grid;gap:12px;margin-top:8px}
+.play{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:rgba(0,0,0,.18);border-radius:16px;padding:12px 14px}
+.balls{display:flex;flex-wrap:wrap;gap:8px}
+.ball{width:clamp(44px,9vw,62px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(20px,4vw,28px)/1 "Barlow Condensed";color:#2a1a00;background:radial-gradient(circle at 34% 30%,#fff7cf 0 14%,var(--yel) 45%,#d99a00 100%);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.ball.s{width:34px;font-size:17px;box-shadow:none}
+.ball.w{background:radial-gradient(circle at 34% 30%,#fff 0 20%,#e9e4e4 60%,#bdb4b5 100%)}
+.why{flex:1 1 220px;font-size:15px;color:#ffe3e6}
+.lab{flex:0 0 7.5em;font:700 20px/1.1 "Barlow Condensed";color:#fff}
+.note{background:rgba(0,0,0,.2);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.cell{border-radius:10px;padding:6px 4px;text-align:center;border:1px solid var(--line)}
+.cell b{display:block;font:800 24px/1 "Barlow Condensed"}
+.cell small{display:block;font-size:13px;line-height:1.25}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:15px}
+.bar{height:14px;border-radius:7px;background:var(--line)}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--red)}
+.big{font:800 clamp(30px,5vw,42px)/1 "Barlow Condensed";color:var(--red)}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin:6px 0 14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td .balls{gap:4px}
+.mini{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line);font-weight:600;font-size:14px;margin:1px}
+.mini.hit{background:var(--yel);color:#2a1a00}
+.strat{display:grid;gap:10px}
+.strat div{border-left:4px solid var(--red);padding-left:12px}
+.add input{width:100%}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.six input{text-align:center;padding:0 4px}
+label{font-weight:600;font-size:15px;display:block;margin:10px 0 4px}
+.msg{font-size:15px;min-height:1.4em;margin-top:8px}
+footer{font-size:14px}
+@media(prefers-reduced-motion:no-preference){.ball{animation:pop .35s ease-out both}@keyframes pop{from{transform:scale(.6);opacity:0}}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero" id="jugar">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Jugadas para el próximo Quini 6</h1>
+<p class="soft" id="next">Cargando el historial…</p>
+</div>
+<div>
+<div class="pozo" id="pozo">$6.600 millones</div>
+<div class="soft" id="pozoTxt">Pozo estimado total</div>
+</div>
+</div>
+<h2 style="font-size:24px;margin-top:14px" id="playsTitle">Una jugada por estrategia</h2>
+<div class="plays" id="plays"></div>
+<div class="ctl">
+<button class="go" id="otra" type="button">Otra tirada</button><button id="volver" type="button" hidden>Volver a las de la semana</button>
+<button id="copiar" type="button">Copiar jugadas</button>
+<label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:500"><input type="checkbox" id="evitar" checked style="width:22px;min-height:22px"> Evitar números populares</label>
+</div>
+<div class="note" id="honesto">Cada sorteo es independiente: las bolillas no tienen memoria. Ninguna estrategia de esta página cambia la probabilidad de acertar los 6 en Tradicional, que es 1 en 9.366.819 por jugada. Evitar números populares no te hace ganar más seguido, pero si ganás, es menos probable que compartas el pozo.</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#jugar">Jugadas</a><a href="#estrategias">Estrategias</a><a href="#rendimiento">Cómo les fue</a><a href="#numeros">Números</a><a href="#patrones">Patrones</a><a href="#comprobar">Comprobar</a><a href="#historial">Historial</a><a href="#cargar">Cargar resultado</a><a href="#aviso">Actualización</a>
+</nav>
+
+<section class="band" id="estrategias">
+<div class="wrap grid2">
+<div>
+<h2>Cómo arma cada estrategia</h2>
+<div class="strat">
+<div><h3>Frecuentes</h3>Elige con más peso los números que más salieron en la modalidad y el período que elijas abajo.</div>
+<div><h3>Calientes</h3>Pesa solo los últimos 60 sorteos: los que vienen saliendo seguido.</div>
+<div><h3>Atrasados</h3>Le da más peso a los números que hace más sorteos que no salen.</div>
+<div><h3>Equilibrada</h3>Busca la forma típica de un resultado real: 2 a 4 pares, 2 a 4 bajos (00 a 22) y una suma dentro de la mitad central de las sumas históricas.</div>
+<div><h3>Azar puro</h3>Todos los números con la misma chance, como la bolillera.</div>
+</div>
+</div>
+<div>
+<h2>Qué hace “evitar populares”</h2>
+<p>Mucha gente juega fechas de cumpleaños (01 a 31), números seguidos, terminaciones iguales o el último resultado. Si ganás con una de esas combinaciones, el pozo se reparte entre más ganadores.</p>
+<p>Con esta opción, cada jugada lleva al menos dos números del 32 al 45, no tiene tres números seguidos, no repite terminación en todos, no es una progresión fija y no coincide con ningún resultado ya sorteado.</p>
+<p class="soft">Las jugadas quedan fijas para cada sorteo, así ves las mismas cada vez que abrís la página y coinciden con el aviso del chat. “Otra tirada” arma otras solo en tu pantalla.</p><p class="soft">Todo se recalcula con cada sorteo nuevo: frecuencias, atrasos, sumas típicas y la lista de resultados ya sorteados. Eso ajusta las jugadas, pero no cambia las chances.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="rendimiento" style="background:var(--panel)">
+<div class="wrap">
+<h2 id="rTitle">Cómo les fue a las estrategias en el último año</h2>
+<p>Para cada sorteo del último año, la app arma la jugada que habría sugerido cada estrategia usando solo los sorteos anteriores a esa fecha, y la compara con el resultado. Se recalcula sola cada vez que entra un sorteo nuevo.</p>
+<div class="scroll"><table class="stack" id="rTable"><tr><td>Calculando…</td></tr></table></div>
+<p class="soft" id="rNote">Por puro azar se esperan unos 0,78 aciertos por jugada en cada modalidad.</p>
+</div>
+</section>
+<section class="band" id="numeros">
+<div class="wrap">
+<h2 id="numTitle">Los 46 números</h2>
+<div class="ctl">
+<select id="mod" aria-label="Modalidad"><option value="all">Todas las modalidades</option><option value="0">Tradicional</option><option value="1">La Segunda</option><option value="2">Revancha</option><option value="3">Siempre Sale</option></select>
+<select id="per" aria-label="Período"><option value="0">Todo el historial</option><option value="208">Últimos 2 años</option><option value="104">Último año</option><option value="60">Últimos 60 sorteos</option></select>
+<select id="ord" aria-label="Orden"><option value="n">Orden 00 a 45</option><option value="f">Más frecuentes primero</option><option value="a">Más atrasados primero</option></select>
+</div>
+<p class="soft">Cada casilla muestra cuántas veces salió y hace cuántos sorteos no sale. El color marca la frecuencia: más rojo, más veces.</p>
+<div class="heat" id="heat"></div>
+</div>
+</section>
+
+<section class="band" id="patrones" style="background:var(--panel)">
+<div class="wrap grid2">
+<div class="card">
+<h3>Pares que más salieron juntos</h3>
+<div class="rows" id="pairs"></div>
+</div>
+<div class="card">
+<h3>Cuántos pares trae cada resultado</h3>
+<div class="rows" id="odd"></div>
+<h3 style="margin-top:18px">Cuántos bajos (00 a 22)</h3>
+<div class="rows" id="low"></div>
+</div>
+<div class="card">
+<h3>Suma de los 6 números</h3>
+<div class="figs" id="sumFigs"></div>
+<div class="rows" id="sums"></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="comprobar">
+<div class="wrap grid2">
+<div>
+<h2>Comprobar tu jugada</h2>
+<p>Escribí tus 6 números y fijate cuántas veces habría tenido 4, 5 o 6 aciertos en el historial.</p>
+<div class="six" id="chk"></div>
+<div class="ctl"><button class="on" id="chkGo" type="button">Comprobar</button></div>
+<div class="msg" id="chkMsg" aria-live="polite"></div>
+</div>
+<div class="scroll"><table class="stack" id="chkTable"></table></div>
+</div>
+</section>
+
+<section class="band" id="historial" style="background:var(--panel)">
+<div class="wrap">
+<h2>Historial de sorteos</h2>
+<div class="ctl">
+<select id="hYear" aria-label="Año"></select>
+<input id="hNum" inputmode="numeric" placeholder="Buscar un número, ej. 07" aria-label="Buscar número" style="width:220px">
+</div>
+<p class="soft" id="hInfo"></p>
+<div class="scroll"><table class="stack" id="hTable"></table></div>
+<div class="ctl"><button id="hMore" type="button">Mostrar más</button></div>
+</div>
+</section>
+
+<section class="band" id="cargar">
+<div class="wrap grid2">
+<div class="add">
+<h2>Cargar un resultado nuevo</h2>
+<p>Los sorteos nuevos se cargan solos los martes y los viernes. Si querés adelantarte, lo que cargues acá queda en este navegador y entra en todas las estadísticas y jugadas.</p>
+<label for="aDate">Fecha del sorteo</label><input type="date" id="aDate">
+<label for="aNum">Número de sorteo (opcional)</label><input id="aNum" inputmode="numeric">
+<div id="aRows"></div>
+<div class="ctl"><button class="on" id="aSave" type="button">Guardar resultado</button><button id="aUndo" type="button">Borrar lo último que cargué</button></div>
+<div class="msg" id="aMsg" aria-live="polite"></div>
+</div>
+<div>
+<h3>Pozo del próximo sorteo</h3>
+<label for="pozoIn">Pozo estimado total, en millones de pesos</label><input id="pozoIn" inputmode="decimal">
+<div class="ctl"><button id="pozoSave" type="button">Guardar pozo</button></div>
+<p class="soft" id="pozoSrc"></p>
+<h3 style="margin-top:18px">Último sorteo</h3>
+<p class="soft" id="ultNota"></p>
+</div>
+</div>
+</section>
+
+<section class="band" id="aviso" style="background:var(--panel)">
+<div class="wrap">
+<h2>Actualizada los martes y los viernes</h2>
+<p>La página carga el último sorteo y el pozo los martes (para el sorteo del miércoles) y los viernes (para el del domingo). Abrila antes de jugar: no puede sonar como alarma cuando está cerrada.</p>
+<footer class="soft">Historial: sorteos desde el 11 de julio de 2010, tomados de resultados-de-loteria.com; números de sorteo y pozos de quiniya.com.ar . Ninguno de los dos es el sitio oficial de la Lotería de Santa Fe. Algunos sorteos de 2022 no figuran en la fuente.</footer>
+</div>
+</section>
+
+<script>
+{
+const MODS=['Tradicional','La Segunda','Revancha','Siempre Sale'];
+const STR=[['freq','Frecuentes'],['hot','Calientes'],['late','Atrasados'],['bal','Equilibrada'],['rand','Azar puro']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=d=>`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtN=n=>n.toLocaleString('es-AR',{maximumFractionDigits:2});
+
+let BASE=[],DATA=[],EST={},roll=0,plays=[],shown=40;
+
+function merged(){
+  const extra=store.get('q6extra',[]);
+  const m=new Map(BASE.map(r=>[r[0],r]));
+  for(const r of extra) if(!m.has(r[0])) m.set(r[0],r);
+  return [...m.values()].sort((a,b)=>a[0]<b[0]?-1:1);
+}
+function nextDraw(D){
+  const last=parseD(D[D.length-1][0]);const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let d=today<=last?new Date(last.getFullYear(),last.getMonth(),last.getDate()+1):today;
+  if(d.getTime()===today.getTime()&&(d.getDay()===0||d.getDay()===3)&&now.getHours()*60+now.getMinutes()>21*60+15)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  while(d.getDay()!==0&&d.getDay()!==3)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  return d;
+}
+function rng(seed){let h=1779033703^seed.length;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const msOf=mod=>mod==='all'?[0,1,2,3]:[+mod];
+function rowsFor(D,mod,per){const src=per>0?D.slice(-per):D,out=[];for(const r of src)for(const m of msOf(mod)){const x=r[2+m];if(x)out.push(x)}return out}
+function stats(D,mod,per){
+  const f=Array(46).fill(0),since=Array(46).fill(null);
+  for(const x of rowsFor(D,mod,per))for(const n of x)f[n]++;
+  for(let i=D.length-1,k=0;i>=0;i--,k++)for(const m of msOf(mod)){const x=D[i][2+m];if(x)for(const n of x)if(since[n]===null)since[n]=k}
+  for(let n=0;n<46;n++)if(since[n]===null)since[n]=D.length;
+  return{f,since};
+}
+// Engine: everything is computed from the draws in D, so each new draw changes the inputs.
+function engine(D){
+  const rs=rowsFor(D,'all',0);const s=rs.map(x=>x.reduce((a,b)=>a+b,0)).sort((a,b)=>a-b);
+  return{D,sumq:[s[Math.floor(s.length*.25)],s[Math.floor(s.length*.75)]],past:new Set(rs.map(x=>x.join('-'))),
+    w:{freq:stats(D,'all',0).f.map(x=>x+1),hot:stats(D,'all',60).f.map(x=>x+1),late:stats(D,'all',0).since.map(x=>x+1),bal:Array(46).fill(1),rand:Array(46).fill(1)}};
+}
+function popularOk(c,past){
+  if(c.filter(n=>n>=32).length<2)return false;
+  for(let i=0;i<4;i++)if(c[i+1]===c[i]+1&&c[i+2]===c[i]+2)return false;
+  if(new Set(c.map(n=>n%10)).size<=2)return false;
+  const d=c[1]-c[0];if(c.every((n,i)=>i===0||n-c[i-1]===d))return false;
+  return !past.has(c.join('-'));
+}
+function balOk(c,q){const odd=c.filter(n=>n%2).length,low=c.filter(n=>n<=22).length,s=c.reduce((a,b)=>a+b,0);return odd>=2&&odd<=4&&low>=2&&low<=4&&s>=q[0]&&s<=q[1]}
+function pick(w,r){const pool=[...Array(46).keys()],ws=[...w],c=[];for(let k=0;k<6;k++){let t=ws.reduce((a,b)=>a+b,0)*r(),i=0;while(i<ws.length-1&&(t-=ws[i])>0)i++;c.push(pool[i]);pool.splice(i,1);ws.splice(i,1)}return c.sort((a,b)=>a-b)}
+function line(E,s,date,rl,avoid,taken){
+  const r=rng(date+s+rl+(avoid?'p':''));
+  for(let t=0;t<5000;t++){const c=pick(E.w[s],r);
+    if(avoid&&!popularOk(c,E.past))continue;
+    if(s==='bal'&&!balOk(c,E.sumq))continue;
+    if(taken.some(o=>o.join()===c.join()))continue;return c}
+  return pick(E.w[s],r);
+}
+function suggest(E,date,rl,avoid){const taken=[];return STR.map(([s])=>{const c=line(E,s,date,rl,avoid,taken);taken.push(c);return[s,c]})}
+const why={freq:'los que más salieron',hot:'los que más salieron en los últimos 60 sorteos',late:'los que hace más que no salen',bal:'forma típica de un resultado real',rand:'todos con la misma chance'};
+function describe(c){const odd=c.filter(n=>n%2).length,low=c.filter(n=>n<=22).length,s=c.reduce((a,b)=>a+b,0);return `${odd} ${odd===1?'impar':'impares'}, ${low} ${low===1?'bajo':'bajos'}, suma ${s}`}
+
+function renderPlays(){
+  const E=engine(DATA),nd=nextDraw(DATA);
+  plays=suggest(E,iso(nd),roll,$('evitar').checked);
+  $('playsTitle').textContent=roll?`Otra tirada para el ${fmtD(nd)}`:`Tus 5 jugadas para el ${fmtD(nd)}`;
+  $('volver').hidden=!roll;
+  const L=Object.fromEntries(STR);
+  $('plays').innerHTML=plays.map(([s,c])=>`<div class="play"><div class="lab">${L[s]}</div><div class="balls" aria-label="${L[s]}">${c.map(n=>`<span class="ball">${pad(n)}</span>`).join('')}</div><div class="why">${why[s]}. ${describe(c)}</div></div>`).join('');
+}
+function renderHead(){
+  const nd=nextDraw(DATA),last=DATA[DATA.length-1];
+  $('next').textContent=`Próximo sorteo: ${fmtD(nd)}, 21:15. Último cargado: ${fmtD(parseD(last[0]))}${last[1]?` (sorteo ${last[1]})`:''}, ${DATA.length} sorteos en total.`;
+  const pz=store.get('q6pozo',null),p=EST.proximo;
+  if(pz&&(!p||pz.f>=p.fecha)){$('pozo').textContent=`$${fmtN(pz.m)} millones`;$('pozoTxt').textContent=`Pozo estimado total que cargaste el ${pz.d}`}
+  else if(p&&p.fecha===iso(nd)){$('pozo').textContent=`$${fmtN(p.pozo_millones)} millones`;$('pozoTxt').textContent=`Pozo estimado total para el ${fmtD(parseD(p.fecha))}, según ${p.fuente} (leído el ${parseD(p.leido).toLocaleDateString('es-AR')}).`}
+  else{$('pozo').textContent='Pozo sin cargar';$('pozoTxt').textContent='Cargalo abajo, en “Cargar resultado”.'}
+  const u=EST.ultimo;$('ultNota').textContent=u&&u.fecha===last[0]?`Sorteo ${u.sorteo} del ${fmtD(parseD(u.fecha))}. ${u.nota}`:`${fmtD(parseD(last[0]))}: Tradicional ${last[2].map(pad).join(' ')}.`;
+}
+function renderPerf(){
+  const N=Math.min(104,DATA.length-200),rows={};for(const[s]of STR)rows[s]={sum:0,n:0,c4:0,best:0,bestD:''};
+  for(let i=DATA.length-N;i<DATA.length;i++){
+    const E=engine(DATA.slice(0,i)),r=DATA[i];
+    for(const[s,c]of suggest(E,r[0],0,true)){const set=new Set(c),o=rows[s];
+      for(const m of[0,1,2]){const x=r[2+m];if(!x)continue;const h=x.filter(v=>set.has(v)).length;o.sum+=h;o.n++;if(h>=4)o.c4++;if(h>o.best){o.best=h;o.bestD=r[0]}}}
+  }
+  const L=Object.fromEntries(STR);
+  $('rTitle').textContent=`Cómo les fue a las estrategias en los últimos ${N} sorteos`;
+  $('rTable').innerHTML=`<thead><tr><th>Estrategia</th><th>Aciertos por jugada</th><th>Veces con 4 o más</th><th>Mejor resultado</th></tr></thead><tbody>${STR.map(([s])=>{const o=rows[s];return `<tr><td>${L[s]}</td><td>${(o.sum/o.n).toLocaleString('es-AR',{maximumFractionDigits:2})}</td><td>${o.c4}</td><td>${o.best} aciertos${o.bestD?' ('+parseD(o.bestD).toLocaleDateString('es-AR')+')':''}</td></tr>`}).join('')}</tbody>`;
+  $('rNote').textContent='Cuenta Tradicional, La Segunda y Revancha. Por puro azar se esperan unos 0,78 aciertos por jugada en cada modalidad: si las estrategias dan parecido, es lo esperable.';
+}
+function renderHeat(){
+  const mod=$('mod').value,per=+$('per').value,{f,since}=stats(DATA,mod,per);
+  const max=Math.max(...f),min=Math.min(...f),all=[...Array(46).keys()];let ns=[...all];
+  if($('ord').value==='f')ns.sort((a,b)=>f[b]-f[a]);if($('ord').value==='a')ns.sort((a,b)=>since[b]-since[a]);
+  $('numTitle').textContent=`El más frecuente es el ${pad([...all].sort((a,b)=>f[b]-f[a])[0])}; el más atrasado, el ${pad([...all].sort((a,b)=>since[b]-since[a])[0])}`;
+  $('heat').innerHTML=ns.map(n=>{const t=max>min?(f[n]-min)/(max-min):0;return `<div class="cell" style="background:color-mix(in srgb, var(--red) ${Math.round(8+t*72)}%, var(--panel));color:${t>.55?'#fff':'var(--ink)'}"><b>${pad(n)}</b><small>${f[n]} veces</small><small>${since[n]===0?'salió en el último':'hace '+since[n]}</small></div>`}).join('');
+  renderPatterns(mod,per);
+}
+function bars(el,items){const mx=Math.max(...items.map(i=>i[1]),1);el.innerHTML=items.map(([l,v,t])=>`<div class="row"><span>${l}</span><span class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><span>${t??v}</span></div>`).join('')}
+function renderPatterns(mod,per){
+  const rs=rowsFor(DATA,mod,per),N=rs.length||1;
+  const pc=new Map();for(const x of rs)for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){const k=x[i]*46+x[j];pc.set(k,(pc.get(k)||0)+1)}
+  bars($('pairs'),[...pc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>[`${pad(Math.floor(k/46))} y ${pad(k%46)}`,v,v+' veces']));
+  const oc=Array(7).fill(0),lc=Array(7).fill(0);for(const x of rs){oc[x.filter(n=>n%2===0).length]++;lc[x.filter(n=>n<=22).length]++}
+  bars($('odd'),oc.map((v,i)=>[`${i} pares`,v,Math.round(v/N*100)+'%']));
+  bars($('low'),lc.map((v,i)=>[`${i} bajos`,v,Math.round(v/N*100)+'%']));
+  const s=rs.map(x=>x.reduce((a,b)=>a+b,0)).sort((a,b)=>a-b),q=p=>s[Math.floor(p*(s.length-1))]||0;
+  $('sumFigs').innerHTML=`<div><div class="big">${q(.5)}</div><span class="soft">suma típica</span></div><div><div class="big">${q(.25)} a ${q(.75)}</div><span class="soft">la mitad de los resultados</span></div>`;
+  const bins=[];for(let a=0;a<=270;a+=30)bins.push([`${a} a ${a+29}`,s.filter(v=>v>=a&&v<a+30).length]);
+  bars($('sums'),bins.filter(b=>b[1]>0).map(([l,v])=>[l,v,Math.round(v/N*100)+'%']));
+}
+function renderHist(){
+  const y=$('hYear').value,q=$('hNum').value.trim(),n=q===''?NaN:parseInt(q,10);
+  let rs=DATA.slice().reverse();if(y!=='all')rs=rs.filter(r=>r[0].startsWith(y));
+  if(!isNaN(n))rs=rs.filter(r=>r.slice(2).some(x=>x&&x.includes(n)));
+  $('hInfo').textContent=`${rs.length} sorteos${!isNaN(n)?` en los que salió el ${pad(n)}`:''}.`;
+  const cell=x=>x?x.map(v=>`<span class="mini${v===n?' hit':''}">${pad(v)}</span>`).join(''):'';
+  $('hTable').innerHTML=`<thead><tr><th>Fecha</th><th>Tradicional</th><th>La Segunda</th><th>Revancha</th><th>Siempre Sale</th></tr></thead><tbody>`+rs.slice(0,shown).map(r=>`<tr><td>${esc(parseD(r[0]).toLocaleDateString('es-AR'))}${r[1]?`<br><span class="soft">n.º ${esc(r[1])}</span>`:''}</td><td>${cell(r[2])}</td><td>${cell(r[3])}</td><td>${cell(r[4])}</td><td>${cell(r[5])}</td></tr>`).join('')+'</tbody>';
+  $('hMore').hidden=rs.length<=shown;
+}
+function sixInputs(prefix,vals){return `<div class="six">${[0,1,2,3,4,5].map(i=>`<input id="${prefix}${i}" inputmode="numeric" maxlength="2" aria-label="Número ${i+1}" value="${vals?pad(vals[i]):''}">`).join('')}</div>`}
+function readSix(prefix){const v=[0,1,2,3,4,5].map(i=>$(prefix+i).value.trim());if(v.every(x=>x===''))return null;const n=v.map(x=>parseInt(x,10));if(n.some(x=>isNaN(x)||x<0||x>45)||new Set(n).size!==6)return'err';return n.sort((a,b)=>a-b)}
+function check(){
+  const c=readSix('c');if(!c||c==='err'){$('chkMsg').textContent='Escribí 6 números distintos del 00 al 45.';$('chkTable').innerHTML='';return}
+  const set=new Set(c),res=MODS.map(()=>[0,0,0]);
+  DATA.forEach(r=>r.slice(2).forEach((x,m)=>{if(!x)return;const h=x.filter(v=>set.has(v)).length;if(h>=4)res[m][h-4]++}));
+  $('chkMsg').textContent=`En ${DATA.length} sorteos, tu jugada ${c.map(pad).join(' ')} habría tenido:`;
+  $('chkTable').innerHTML=`<thead><tr><th>Modalidad</th><th>4 aciertos</th><th>5 aciertos</th><th>6 aciertos</th></tr></thead><tbody>${MODS.map((m,i)=>`<tr><td>${m}</td><td>${res[i][0]}</td><td>${res[i][1]}</td><td>${res[i][2]}</td></tr>`).join('')}</tbody>`;
+  store.set('q6chk',c);
+}
+function initAdd(){$('aRows').innerHTML=MODS.map((m,i)=>`<label>${m}</label>${sixInputs('a'+i+'_')}`).join('');const l=parseD(DATA[DATA.length-1][0]);let d=new Date(l.getFullYear(),l.getMonth(),l.getDate()+1);while(d.getDay()!==0&&d.getDay()!==3)d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);$('aDate').value=iso(d)}
+function save(){
+  const d=$('aDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('aMsg').textContent='Falta la fecha.';return}
+  const rows=MODS.map((m,i)=>readSix('a'+i+'_'));
+  if(rows.some(r=>r==='err')){$('aMsg').textContent='Revisá los números: 6 distintos del 00 al 45 en cada modalidad.';return}
+  if(!rows[0]){$('aMsg').textContent='Cargá al menos el Tradicional.';return}
+  if(BASE.some(r=>r[0]===d)){$('aMsg').textContent='Ese sorteo ya está en el historial.';return}
+  const extra=store.get('q6extra',[]).filter(r=>r[0]!==d);extra.push([d,parseInt($('aNum').value,10)||0,...rows]);store.set('q6extra',extra);
+  $('aMsg').textContent=`Guardé el sorteo del ${parseD(d).toLocaleDateString('es-AR')}. Las jugadas y estadísticas ya lo usan.`;refresh();initAdd();
+}
+function undo(){const extra=store.get('q6extra',[]);if(!extra.length){$('aMsg').textContent='No cargaste resultados a mano.';return}const r=extra.pop();store.set('q6extra',extra);$('aMsg').textContent=`Borré el sorteo del ${parseD(r[0]).toLocaleDateString('es-AR')}.`;refresh()}
+function refresh(){
+  DATA=merged();
+  const years=[...new Set(DATA.map(r=>r[0].slice(0,4)))].reverse(),cur=$('hYear').value;
+  $('hYear').innerHTML='<option value="all">Todos los años</option>'+years.map(y=>`<option>${y}</option>`).join('');if(cur)$('hYear').value=cur;
+  renderHead();renderPlays();renderHeat();renderHist();setTimeout(renderPerf,30);
+}
+function bind(){
+  $('otra').onclick=()=>{roll++;renderPlays()};$('volver').onclick=()=>{roll=0;renderPlays()};
+  $('evitar').onchange=renderPlays;
+  $('copiar').onclick=()=>{const L=Object.fromEntries(STR),t=`Quini 6, ${fmtD(nextDraw(DATA))}:\n`+plays.map(([s,c])=>`${L[s]}: ${c.map(pad).join(' ')}`).join('\n');navigator.clipboard?.writeText(t).then(()=>{$('copiar').textContent='Copiadas'},()=>{$('copiar').textContent='No se pudo copiar'})};
+  for(const id of['mod','per','ord'])$(id).onchange=renderHeat;
+  $('hYear').onchange=()=>{shown=40;renderHist()};$('hNum').oninput=()=>{shown=40;renderHist()};$('hMore').onclick=()=>{shown+=60;renderHist()};
+  $('chkGo').onclick=check;$('aSave').onclick=save;$('aUndo').onclick=undo;
+  $('pozoSave').onclick=()=>{const v=parseFloat($('pozoIn').value.replace(/\./g,'').replace(',','.'));if(isNaN(v)||v<=0){$('pozoSrc').textContent='Escribí el pozo en millones, por ejemplo 7500.';return}store.set('q6pozo',{m:v,d:new Date().toLocaleDateString('es-AR'),f:iso(nextDraw(DATA))});$('pozoSrc').textContent='Guardado.';renderHead()};
+}
+document.getElementById('chk').innerHTML=sixInputs('c',store.get('q6chk',null));
+Promise.all([fetch('historico.json').then(r=>r.json()),fetch('estado.json').then(r=>r.json()).catch(()=>({}))]).then(([j,e])=>{
+  BASE=j;EST=e;
+  const ex=store.get('q6extra',[]).filter(r=>!BASE.some(b=>b[0]===r[0]));store.set('q6extra',ex);
+  bind();refresh();initAdd();if(store.get('q6chk',null))check();
+}).catch(()=>{$('next').textContent='No se pudo cargar el historial. Recargá la página.'});
+}
+</script>
+</body>
+</html>
